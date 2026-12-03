@@ -2104,7 +2104,7 @@ if [ -f "$G5_REV" ] && [ -f "$G5_WF" ] && [ -f "$G5_CT" ]; then
   # This port assigns "self-reported skip" to a DIFFERENT Shape number than
   # stride does. Derive it from the file that defines it, so a cross-reference
   # imported from stride fails here instead of shipping as a false statement.
-  G5_SKIP_SHAPE=$(grep -oE '^### Shape [0-9]+ . self-reported skip' "$G5_CT" | grep -oE '[0-9]+' | head -1)
+  G5_SKIP_SHAPE=$(grep -oE '^### Shape [0-9]+ [^ ]+ self-reported skip' "$G5_CT" | grep -oE '[0-9]+' | head -1)
   assert_eq "5z2: the skip shape number is derivable from the contract" "yes" \
     "$([ -n "$G5_SKIP_SHAPE" ] && echo yes || echo no)"
   assert_eq "5z3: the workflow cites the shape number this port actually assigns" "yes" \
