@@ -10877,8 +10877,8 @@ G44ROWS
   rm -f "$G44_D/.stride/.task-D8.json"
 
   # 44g: the CHANGELOG records the port under Unreleased
-  assert_eq "44g: Group 44: the CHANGELOG's Unreleased section names W2996 and stride W2993" \
-    "1" "$(awk '/^## \[Unreleased\]/{f=1; next} /^## \[/{f=0} f' "$PORT_ROOT/CHANGELOG.md" | grep -c 'W2996.*W2993')"
+  assert_eq "44g: Group 44: the CHANGELOG between [Unreleased] and [1.45.0] names W2996 and stride W2993" \
+    "1" "$(awk '/^## \[Unreleased\]/{f=1; next} f && /^## \[1\.45\.0\]/{exit} f' "$PORT_ROOT/CHANGELOG.md" | grep -c 'W2996.*W2993')"
 else
   echo "  SKIP: Group 44 needs jq and skills/stride-completing-tasks/SKILL.md"
 fi
