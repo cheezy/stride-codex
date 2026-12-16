@@ -11257,8 +11257,8 @@ G45PY
   fi
 
   # --- 45n: the docs ---
-  assert_eq "45n: the CHANGELOG under [Unreleased] names W3250 with stride W3188 and W3189" "1" \
-    "$(awk '/^## \[Unreleased\]/{f=1; next} f && /^## \[/{exit} f' "$PORT_ROOT/CHANGELOG.md" | grep -c 'W3250.*W3188.*W3189')"
+  assert_eq "45n: the CHANGELOG between [Unreleased] and [1.46.0] names W3250 with stride W3188 and W3189" "1" \
+    "$(awk '/^## \[Unreleased\]/{f=1; next} f && /^## \[1\.46\.0\]/{exit} f' "$PORT_ROOT/CHANGELOG.md" | grep -c 'W3250.*W3188.*W3189')"
   assert_contains "45n: the README documents the opt-out" "STRIDE_LIVE_REPORTING" "$(cat "$PORT_ROOT/README.md")"
   assert_contains "45n: SECURITY.md names what the heartbeat sends" "/api/tasks/<id>/activity" "$(cat "$PORT_ROOT/SECURITY.md" 2>/dev/null)"
   assert_contains "45n: SECURITY.md names the one hook that still passes the token in argv" "The Stop gate (\`hooks/stride-stop-gate.sh\`) still passes it" "$(cat "$PORT_ROOT/SECURITY.md" 2>/dev/null)"
