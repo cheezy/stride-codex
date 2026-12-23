@@ -12714,6 +12714,13 @@ assert_contains "50b15: the children of a task that already has a goal join that
   'A claimed task with a `parent_id` already has a goal, and its children join that goal' "$G50_SW"
 assert_contains "50b16: the 8-task cap never sends an existing goal's tasks elsewhere" \
   'tasks that belong to a goal that already exists all stay in it' "$(cat "$PORT_ROOT/agents/task-decomposer.md")"
+assert_contains "50b17: Phase 0 tells the decomposer whether the goal exists" \
+  '- Whether the goal already exists (a claimed goal, or a claimed task with a `parent_id`)' "$G50_SW"
+assert_contains "50b18: the decomposer knows an existing goal's object is never sent" \
+  'The caller creates only the tasks, one at a time with `parent_goal`, and never sends the goal object' "$(cat "$PORT_ROOT/agents/task-decomposer.md")"
+assert_contains "50b19: Phase 0 does not skip a large work or defect task" \
+  '(already at implementation level), unless it is `large` with no child tasks or has a 25+ hour estimate' "$G50_SW"
+assert_contains "50b20: and the workflow tells it so too" 'patterns_to_follow, and whether the goal already exists; it returns the child tasks and creates nothing' "$G50_WF"
 
 # --- 50c: no skill, agent, README, AGENTS.md or doc states the old limit ---
 for _g50_p in '`parent_id` is creation-only' 'cannot be added to an existing goal' 'cannot add a task to an existing goal' \

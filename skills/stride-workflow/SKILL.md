@@ -273,7 +273,7 @@ Run any task through those five and a single row is left standing, which is the 
 
 If the task is a **goal**, has **large complexity without child tasks**, or has a **25+ hour estimate**:
 
-1. If the `task-decomposer` custom agent is available, invoke it with the task's title, description, acceptance_criteria, key_files, where_context, and patterns_to_follow; it returns the child tasks and creates nothing
+1. If the `task-decomposer` custom agent is available, invoke it with the task's title, description, acceptance_criteria, key_files, where_context, patterns_to_follow, and whether the goal already exists; it returns the child tasks and creates nothing
 2. If custom agents are unavailable, manually analyze the task scope and break it into subtasks
 3. Create the child tasks yourself. For a new goal, send the goal and its tasks to `POST /api/tasks/batch`. When the goal already exists, or the task you are splitting already belongs to one, never send a goal object, which creates a second goal: send one `POST /api/tasks` per child with `parent_goal` set to the goal's identifier, in dependency order, replacing each array index in `dependencies` with the identifier the earlier response returned
 4. After child tasks are created, claim the first child task and re-enter this workflow at Step 1

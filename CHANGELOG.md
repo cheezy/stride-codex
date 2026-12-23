@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **The decomposer is told when the goal already exists** (W3314). Its output is always a goal object, and nothing told it whether the goal was there, so the 8-task rule could not be applied and the object looked ready to send. Both callers now pass that fact, and `task-decomposer` says that the caller then creates only the tasks.
+- `stride-subagent-workflow` no longer says to skip decomposition for every `work` and `defect` task. A large one with no children, or one with a 25+ hour estimate, is split, as its own trigger already said (W3314).
 - **The decomposer no longer suggests sub-goals** (W3314, a port of stride W3313). A goal cannot contain another goal, and the server refuses one, so `task-decomposer` now says to create separate goals when a new one would need more than 8 tasks, and to keep the tasks of an existing goal in it.
 - **The workflow says who creates the decomposed tasks** (W3314). `task-decomposer` only returns them, so the decomposition branch in `stride-workflow` now has its own step for creating them, with the agent or without it. For an existing goal it sends each child alone, because the agent's goal JSON would create a second goal. The children of a task that already belongs to a goal join that goal.
 
