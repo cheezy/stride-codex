@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.52.1] - 2026-12-23
+
 ### Fixed
 
 - **An edge case can no longer pass on a skipped test or a waived row** (W3348). The task reviewer and the check before completion both refuse a skipped test. In a strategy with only `manual_tests`, a `Boundary` or `Null / empty` row is waived only when the change cannot meet that condition. The authoring skills and agents now say that a unit test means an automated test of just that boundary. A test uses a made-up value where an entry names a credential, and the decomposer's example no longer lists edge cases a unit test cannot see. Test Group 49 checks each rule and sees it fail with the old wording.
