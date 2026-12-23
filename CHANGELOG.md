@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.52.0] - 2026-12-23
+
 ### Changed
 
 - **Edge cases get unit tests, never exploratory sessions** (W3348, a port of stride W3346). An edge case is a boundary whose right answer is already known, so a unit test settles it; exploring is for questions nobody can answer yet. Step 6.5 and its Phase 3.5 mirror now run only when a task has `manual_tests`; a task with only `edge_cases` starts no session. Charters come from the manual tests and from the `charter-generator`'s change-risk charters, a manual test or charter that asks what an edge case already answers is left to that entry's unit test, and an edge case is never a charter, a part of one or a hand-back. The generator is no longer sent the task's edge cases, and what an older one returns about them is ignored; the goal-scope pass keeps its cross-task charters, less any that a child's edge case already answers.
