@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `task-decomposer` names a dependency on any task outside its own output, including one already in the existing goal, by identifier; it knew only array indices within the goal. The remaining index lines in `stride-creating-goals` say "one goal create" too (W3314).
 - **The decomposer no longer suggests sub-goals** (W3314, a port of stride W3313). A goal cannot contain another goal, and the server refuses one, so `task-decomposer` now says to create separate goals when a new one would need more than 8 tasks, and to keep the tasks of an existing goal in it.
 - **The workflow says who creates the decomposed tasks** (W3314). `task-decomposer` only returns them, so the decomposition branch in `stride-workflow` now has its own step for creating them, with the agent or without it. For an existing goal it sends each child alone, because the agent's goal JSON would create a second goal. The children of a task that already belongs to a goal join that goal.
+- The `stride-wait.sh` test for a window shorter than one interval uses a three-second window. With one second, a clock tick on a busy machine could end the wait before its second poll and fail the test. The script is unchanged.
 
 ## [1.52.1] - 2026-12-23
 
