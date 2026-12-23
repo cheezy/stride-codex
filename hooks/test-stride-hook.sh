@@ -12730,6 +12730,14 @@ assert_contains "50b25: the flowchart creates the children before claiming one" 
   'Decompose (agent or manual) --> Create children --> Claim first child' "$G50_WF"
 assert_contains "50b26: so does the quick reference" \
   'Decompose (agent or manual) → Create children → Claim first child' "$G50_WF"
+assert_contains "50b27: the decomposer names a task outside its output by identifier" \
+  'Array indices [0, 1, 2] for tasks in this output, existing identifiers for any other task' "$(cat "$PORT_ROOT/agents/task-decomposer.md")"
+assert_contains "50b28: including one already in the existing goal" \
+  'outside this output**, including one already in the existing goal, using its identifier' "$(cat "$PORT_ROOT/agents/task-decomposer.md")"
+assert_contains "50b29: creating-goals opens with the same index rule" \
+  'Dependencies between tasks nested in one goal create use array indices' "$G50_GO"
+assert_contains "50b30: so does its reason for indices" 'Within one goal create, use position indices' "$G50_GO"
+assert_contains "50b31: so does its workflow" 'Use indices [0, 1, 2] within one goal create' "$G50_GO"
 
 # --- 50c: no skill, agent, README, AGENTS.md or doc states the old limit ---
 for _g50_p in '`parent_id` is creation-only' 'cannot be added to an existing goal' 'cannot add a task to an existing goal' \
