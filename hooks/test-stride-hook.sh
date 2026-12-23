@@ -12721,6 +12721,15 @@ assert_contains "50b18: the decomposer knows an existing goal's object is never 
 assert_contains "50b19: Phase 0 does not skip a large work or defect task" \
   '(already at implementation level), unless it is `large` with no child tasks or has a 25+ hour estimate' "$G50_SW"
 assert_contains "50b20: and the workflow tells it so too" 'patterns_to_follow, and whether the goal already exists; it returns the child tasks and creates nothing' "$G50_WF"
+assert_contains "50b21: creating-goals uses indices only inside one goal create" '### Within one goal create (use array indices):' "$G50_GO"
+assert_contains "50b22: and identifiers for a task added later" 'A task added later with `parent_goal` uses identifiers instead:' "$G50_GO"
+assert_contains "50b23: its decision card agrees" 'Within one goal create -> Use indices [0, 1, 2]' "$G50_GO"
+assert_contains "50b24: Phase 0 does not skip a small or medium goal" \
+  'Task complexity is `small` or `medium` without a 25+ hour estimate, unless the type is `goal`' "$G50_SW"
+assert_contains "50b25: the flowchart creates the children before claiming one" \
+  'Decompose (agent or manual) --> Create children --> Claim first child' "$G50_WF"
+assert_contains "50b26: so does the quick reference" \
+  'Decompose (agent or manual) → Create children → Claim first child' "$G50_WF"
 
 # --- 50c: no skill, agent, README, AGENTS.md or doc states the old limit ---
 for _g50_p in '`parent_id` is creation-only' 'cannot be added to an existing goal' 'cannot add a task to an existing goal' \

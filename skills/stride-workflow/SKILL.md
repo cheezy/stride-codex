@@ -276,7 +276,7 @@ If the task is a **goal**, has **large complexity without child tasks**, or has 
 1. If the `task-decomposer` custom agent is available, invoke it with the task's title, description, acceptance_criteria, key_files, where_context, patterns_to_follow, and whether the goal already exists; it returns the child tasks and creates nothing
 2. If custom agents are unavailable, manually analyze the task scope and break it into subtasks
 3. Create the child tasks yourself. For a new goal, send the goal and its tasks to `POST /api/tasks/batch`. When the goal already exists, or the task you are splitting already belongs to one, never send a goal object, which creates a second goal: send one `POST /api/tasks` per child with `parent_goal` set to the goal's identifier, in dependency order, replacing each array index in `dependencies` with the identifier the earlier response returned
-4. After child tasks are created, claim the first child task and re-enter this workflow at Step 1
+4. Claim the first child task once it is in Ready, and re-enter this workflow at Step 1
 
 **Do NOT implement goals directly. Decompose first.**
 
@@ -2179,7 +2179,7 @@ STEP 2: Claim
   |
   v
 STEP 3: Explore (Decision Matrix)
-  Goal/large undecomposed? --> Decompose (agent or manual) --> Claim first child --> Step 1
+  Goal/large undecomposed? --> Decompose (agent or manual) --> Create children --> Claim first child --> Step 1
   Small, 0-1 key_files?   --> Skip to Step 4
   Otherwise:
     Invoke task-explorer (or read key_files manually), outline approach when the matrix's Plan column says YES
@@ -2272,7 +2272,7 @@ CODEX CLI WORKFLOW:
 ├─ 2. Claim: Execute before_doing manually, then POST /api/tasks/claim;
 │     review the claim's full body and enrich if needed
 ├─ 3. Explore (check decision matrix):
-│     ├─ Goal/large undecomposed → Decompose (agent or manual) → Claim children
+│     ├─ Goal/large undecomposed → Decompose (agent or manual) → Create children → Claim first child
 │     ├─ Small, 0-1 key_files → Skip to Step 4
 │     └─ Otherwise → Invoke task-explorer (or read manually), outline approach
 ├─ 4. Implement: Write code using explorer output and task metadata
