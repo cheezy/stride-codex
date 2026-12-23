@@ -12700,7 +12700,7 @@ assert_contains "50b5: decomposing an existing goal uses it" \
 assert_contains "50b6: and replaces the decomposer's index dependencies" \
   'in dependency order, replacing each array index in `dependencies` with the identifier the earlier response returned' "$G50_SW"
 assert_contains "50b7: so does the workflow, whoever decomposed the goal" \
-  'When the goal already exists, never send a goal object, which creates a second goal: send one `POST /api/tasks` per child with `parent_goal` set to the goal'"'"'s identifier, in dependency order, replacing each array index' "$G50_WF"
+  'When the goal already exists, or the task you are splitting already belongs to one, never send a goal object, which creates a second goal: send one `POST /api/tasks` per child with `parent_goal` set to the goal'"'"'s identifier, in dependency order, replacing each array index' "$G50_WF"
 assert_contains "50b8: the decomposer returns the tasks and creates none" 'it returns the child tasks and creates nothing' "$G50_WF"
 assert_contains "50b9: creating-goals' workflow asks first whether the goal exists" 'Does the goal already exist? Then stop here' "$G50_GO"
 assert_contains "50b10: and so does its decision card" '|- Goal already exists? -> POST /api/tasks per task with parent_goal, NOT a new goal' "$G50_GO"
@@ -12710,6 +12710,10 @@ assert_contains "50b12: and the fields file may hold it" 'plus `parent_goal` whe
 assert_contains "50b13: the dependency rule limits indices to one goal create" \
   '**Rule: Use indices only between tasks nested in the same goal create, identifiers everywhere else**' "$G50_CT"
 assert_contains "50b14: and so does the field checklist" 'or indices for tasks nested in the same goal create' "$G50_CT"
+assert_contains "50b15: the children of a task that already has a goal join that goal" \
+  'A claimed task with a `parent_id` already has a goal, and its children join that goal' "$G50_SW"
+assert_contains "50b16: the 8-task cap never sends an existing goal's tasks elsewhere" \
+  'tasks that belong to a goal that already exists all stay in it' "$(cat "$PORT_ROOT/agents/task-decomposer.md")"
 
 # --- 50c: no skill, agent, README, AGENTS.md or doc states the old limit ---
 for _g50_p in '`parent_id` is creation-only' 'cannot be added to an existing goal' 'cannot add a task to an existing goal' \
