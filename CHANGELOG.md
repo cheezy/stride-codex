@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.53.0] - 2026-12-23
+
 ### Added
 
 - **`parent_goal`: add a task to an existing goal** (W3314, a port of stride W3313). `stride-creating-tasks` documents the `task.parent_goal` field of `POST /api/tasks`: the identifier of an open goal on the token's board, on a `work` or `defect` create only, with the `422` reasons and what to do about each. The assignee is not inherited, and `parent_id` is never sent. An older server ignores the field, so the skill says to check `parent_id` in the response. `stride-creating-goals`, the decomposition steps in `stride-subagent-workflow` and `stride-workflow`, and the limitations note in `stride-workflow` point to it. `stride-enriching-tasks` says to add the field to an enriched task that joins a goal, the decision card in `stride-creating-goals` asks first whether the goal exists, and the dependency rule in `stride-creating-tasks` now limits array indices to tasks nested in one goal create. An existing task still cannot be moved to another goal or deleted through the API. No canon entry changed. Test Group 50 checks the text.
