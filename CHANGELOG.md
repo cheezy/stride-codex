@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.54.0] - 2026-12-26
+
+**To update from 1.53.1:** update your copy as the README describes, start a new Codex session, and trust the hooks when Codex asks: it does not run the changed ones until you do. With an `.agents/` install, before you start that session, also replace the Stride entries in your `~/.codex/hooks.json` (or the project's `.codex/hooks.json`) with the registration the installer prints.
+
 ### Added
 
 - **The waiting signal** (W3389, a port of stride W3378). While a task is claimed, the hooks tell Stride when Codex stops to ask you something and when it goes on, so the agent's card on `/agents` shows **Waiting for you**. New handlers on `PermissionRequest` and on `PreToolUse` for the question tool `request_user_input` start a wait; new handlers on `PreModelRequest`, `SubagentStop`, `Interrupt`, `Stop` and `SessionEnd` end it. They give no permission decision: they print nothing and exit 0, so Codex's own prompt and your answer are unchanged.
@@ -17,7 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - **Codex 0.140.0 and later refused the plugin's hooks file** (W3389). These versions accept no unknown top-level key in a hooks file, and `hooks/hooks.json` held its notes under `_comment`, so by Codex's source none of the bundled hooks was loaded: no loop state, no heartbeat and no Stop gate. The notes are now under `description`, which Codex knows from 0.143.0 on; 0.140, 0.141 and 0.142 still refuse the file, so update Codex if you run one of them; the notes stay in the file because they explain the handlers beside them. A registration copied from an installer never had the key.
-- **The registration the installers and the README print is complete** (W3389). It left out the `PreToolUse` guard on `Bash`, so an `.agents/` install did not refuse a Stride call that hides its response, and never reported that a completion had started. A test now compares all three with `hooks/hooks.json`. With an `.agents/` install, copy the new registration into your `hooks.json`.
+- **The registration the installers and the README print is complete** (W3389). It left out the `PreToolUse` guard on `Bash`, so an `.agents/` install did not refuse a Stride call that hides its response, and never reported that a completion had started. A test now compares all three with `hooks/hooks.json`. With an `.agents/` install, replace your old entries with the new registration, as above.
 
 ## [1.53.1] - 2026-12-24
 
