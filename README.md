@@ -464,7 +464,8 @@ is in, so its live card on `/agents` shows the current step and the time in it
   `jq` inside the command, so it reads `workflow_steps` from
   `.stride/.outcomes-<IDENTIFIER>.json` (else `.outcomes-<id>.json`), the file
   the completing skill merges into the body. A missing or symlinked file sends
-  `complete started` alone.
+  `complete started` alone. A `reason` over 200 characters ends at its last
+  whole word, and is left out when not even one fits.
 - **Hook outcomes.** `after_doing` and `before_review` report each run (W3282).
   Codex's agent runs those commands itself, so the skills call
   `hooks/stride-hook.sh hook-outcome <section> started`, then `finished`, or
