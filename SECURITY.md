@@ -172,9 +172,16 @@ something and when the agent goes on (W3389, a port of stride W3378).
   of a local file's name; it is never sent.
 - **It gives no permission decision.** The `PermissionRequest` hook prints
   nothing and exits 0 whatever happens, so Codex shows its own prompt.
+- **The end of a turn** (W3407) is one of those events: `Stop` can start a wait
+  of the kind `question`. Codex passes the agent's last message in that input;
+  the hook never takes it out, so the wait depends on the event alone.
 - **Local files:** `.stride/.user-wait.<task>.<claim>.<main or sub-agent_id>`
   and `.stride/.user-wait-on.<task>.<claim>` (the word `permission` or
-  `question`), `.stride/.user-wait-lock.*` (a process number) and
+  `question`), `.stride/.user-wait.<task>.<claim>.turn` (the time of the `Stop`
+  and the Stop gate's own counter line, a task's identifier and a number),
+  `.stride/.turn-wait.<task>.<claim>.helper-<agent_id>`, `.cmd-<tool_use_id>`
+  and `.model` (markers; the command itself is never stored)
+  and `.free` (a time), `.stride/.user-wait-lock.*` (a process number) and
   `.stride/.user-wait-refused.*` (a marker). Log lines are tagged
   `step=user_wait` and carry the heartbeat's fixed fields only.
 - **What reaches the model:** nothing beyond the heartbeat's stop message after

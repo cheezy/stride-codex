@@ -11205,10 +11205,11 @@ G45PY
   G45_REF="$PORT_ROOT/../stride/hooks/stride-hook.sh"
   if [ -f "$G45_REF" ]; then
     g45_block() { awk '/^STRIDE_HEARTBEAT_INTERVAL=60$/{f=1} f{print} f && /^  stride_heartbeat_main$/{m=1} m && /^fi$/{exit}' "$1"; }
-    G45_MINE=$(g45_block "$HOOK_SCRIPT")
-    G45_THEIRS=$(g45_block "$G45_REF" | sed -e 's#\.claude-plugin/plugin\.json#.codex-plugin/plugin.json#' \
+    # Code only. The .turn-wait records are this port's own (W3407).
+    G45_MINE=$(g45_block "$HOOK_SCRIPT" | grep -v '^ *#' | sed -e 's# "$_dir"/\.turn-wait\.\*;#;#' -e 's# | "$_dir/\.turn-wait\.$1\.$2\."\*)#)#')
+    G45_THEIRS=$(g45_block "$G45_REF" | grep -v '^ *#' | sed -e 's#\.claude-plugin/plugin\.json#.codex-plugin/plugin.json#' \
       -e 's#\\"plugin\\":\\"stride\\"#\\"plugin\\":\\"stride-codex\\"#')
-    assert_eq "45m: the heartbeat block is stride's, but for the manifest path and plugin name" \
+    assert_eq "45m: the heartbeat block is stride's, but for the manifest path and plugin name, and the turn's own records" \
       "same" "$([ -n "$G45_MINE" ] && [ "$G45_MINE" = "$G45_THEIRS" ] && echo same || echo differs)"
     G45_P=$(g45_proj m)
     printf "AGENT_NAME='Claude Opus 5.5'\nTASK_ID='4242'\nTASK_CLAIM_ID='777'\n" > "$G45_P/.stride-env-cache"
@@ -13082,7 +13083,7 @@ else
 
   # --- 52a: the registration ---
   assert_eq "52a: the waiting hooks run for these events" \
-    "Interrupt=user-wait-end PermissionRequest=user-wait PreModelRequest=user-wait-end PreToolUse=user-wait SessionEnd=user-wait-end Stop=user-wait-end SubagentStop=user-wait-end" \
+    "Interrupt=user-wait-end PermissionRequest=user-wait PreModelRequest=user-wait-end PreToolUse=user-wait SessionEnd=user-wait-end Stop=user-wait-stop SubagentStop=user-wait-end" \
     "$(jq -r '[.hooks | to_entries[] | .key as $e | .value[].hooks[] | select(.command | test("user-wait")) | $e + "=" + (.command | sub("^.*/hooks/stride-hook\\.sh "; ""))] | sort | join(" ")' "$HOOKS_JSON")"
   assert_eq "52a: only the question tool has a matcher, and it is exact" "PreToolUse ^request_user_input\$" \
     "$(jq -r '[.hooks | to_entries[] | .key as $e | .value[] | select([.hooks[].command | test("user-wait")] | any) | select(has("matcher")) | $e + " " + .matcher] | join("|")' "$HOOKS_JSON")"
@@ -13323,6 +13324,132 @@ else
   g45_reset; g52_event "$G52_D" PreToolUse "$(g52_in PreToolUse "" request_user_input)"; g52_settle 1 > /dev/null
   g52_event "$G52_D" Interrupt "$(g52_in Interrupt)"
   assert_eq "52l: and the same for a question and an interrupted turn" "started:question finished|" "$(g52_settle 2)|$G52_BAD"
+
+  # --- 52u (W3407): a turn that ends while a task is held ---
+  # One second in place of 15. g52_turn: a Stop of the main agent, whose Codex
+  # is known to send PreModelRequest, as after any request under the claim.
+  G52_ENV="STRIDE_TURN_WAIT_SECS=1"; G52_Q="started:question"
+  g52_stop() { g52_raw "$1" user-wait-stop "$(g52_in Stop "${2:-}" "" "${3:-}")"; }
+  g52_turn() { g52_end "$1" PreModelRequest; g52_stop "$1"; }
+  # What a wait that must not start leaves, after more than its delay.
+  g52_none() { sleep 2.2; printf '%s|%s' "$(g52_seen)" "$(g52_files "$1")"; }
+
+  g45_reset; G52_D=$(g52_proj u1); g52_turn "$G52_D"
+  assert_eq "52u: codex_turn_end_starts_question_wait: silent, and nothing at once" "0||" "$(g52_silent)|$(g52_seen)"
+  assert_eq "52u: codex_turn_end_starts_question_wait" "$G52_Q" "$(g52_settle 1)"
+  _g52_r=$(g45_last .body); _g52_rec=$(cat "$G52_D/.stride/.user-wait.4242.777.turn")
+  g52_stop "$G52_D"
+  assert_eq "52u: codex_turn_end_starts_question_wait: a second Stop is the same wait" "$G52_Q" "$(g52_settle 1)"
+  g52_end "$G52_D" PreModelRequest
+  assert_eq "52u: codex_next_prompt_ends_turn_wait" "0| $G52_Q finished|" "$(g52_silent) $(g52_settle 2)|$(g52_files "$G52_D")"
+  assert_eq "52u: codex_turn_end_starts_question_wait: the bodies hold step, state and kind alone" \
+    '{"claim_id":777,"events":[{"step":"user_wait","state":"started","kind":"question"}'"$G52_TAIL"'|{"claim_id":777,"events":[{"step":"user_wait","state":"finished"}'"$G52_TAIL" \
+    "$_g52_r|$(g45_last .body)"
+  assert_eq "52u: codex_turn_end_starts_question_wait: the record holds a time and the gate's line alone" "yes none" \
+    "$([[ "$_g52_rec" =~ ^[0-9]+\ $ ]] && echo yes || echo no) $(grep -rlE 'G52[A-Z]+SENTINEL' "$G45_LOG" "$G52_D/.stride" 2>/dev/null || echo none)"
+  for _g52_e in Interrupt SessionEnd; do
+    g45_reset; G52_D=$(g52_proj u2); g52_turn "$G52_D"; g52_settle 1 > /dev/null; g52_end "$G52_D" "$_g52_e"
+    assert_eq "52u: codex_next_prompt_ends_turn_wait: so does $_g52_e" "$G52_Q finished|" "$(g52_settle 2)|$(g52_files "$G52_D")"
+  done
+  G52_D=$(g52_proj u17); g52_end "$G52_D" PreModelRequest; g52_end "$G52_D" PreModelRequest h1; g52_end "$G52_D" SessionEnd
+  assert_eq "52u: codex_session_end_forgets_who_worked" "" "$(cd "$G52_D/.stride" && ls -a | grep '^\.turn-wait')"
+  g45_reset; G52_D=$(g52_proj u3); g52_turn "$G52_D"; g52_settle 1 > /dev/null
+  g52_end "$G52_D" SubagentStop h1; g52_end "$G52_D" PreModelRequest "" '{"thread_id":"other"}'
+  g52_end "$G52_D" PreModelRequest "" '{"kind":"foreground_compaction"}'
+  assert_eq "52u: codex_other_agents_never_end_turn_wait" "$G52_Q" "$(g52_settle 1)"
+
+  G52_ENV="STRIDE_TURN_WAIT_SECS=3"
+  g45_reset; G52_D=$(g52_proj u22); g52_turn "$G52_D"; g52_ask "$G52_D" h9; g52_end "$G52_D" SubagentStop h9; sleep 0.5
+  assert_eq "52u: codex_turn_end_starts_question_wait: another worker does not start it early" "|$G52_Q" "$(g52_seen)|$(g52_settle 1)"
+  G52_ENV="STRIDE_TURN_WAIT_SECS=1"
+
+  # Codex's Stop does not list the subagents, so their own events say who works.
+  g45_reset; G52_D=$(g52_proj u4); g52_end "$G52_D" PreModelRequest h1; g52_end "$G52_D" PreModelRequest h2; g52_turn "$G52_D"
+  _g52_r=$(g52_none "$G52_D"); g52_end "$G52_D" SubagentStop h1
+  assert_eq "52u: codex_turn_end_with_running_work_sends_nothing (two subagents, then one)" \
+    "|.user-wait.turn |.user-wait.turn" "$_g52_r $(g52_none "$G52_D")"
+  # The turn is older than the delay here, so another worker must not count it.
+  # Three seconds, so that a slow machine cannot reach them.
+  G52_ENV="STRIDE_TURN_WAIT_SECS=3"
+  g52_end "$G52_D" SubagentStop h2; g52_ask "$G52_D" h9; g52_end "$G52_D" SubagentStop h9; sleep 0.5; _g52_r=$(g52_seen)
+  G52_ENV="STRIDE_TURN_WAIT_SECS=1"
+  assert_eq "52u: codex_last_subagent_done_starts_turn_wait: after the delay, not at once" "|$G52_Q" "$_g52_r|$(g52_settle 1)"
+  g52_end "$G52_D" PreModelRequest h2
+  assert_eq "52u: codex_turn_end_with_running_work_sends_nothing: a subagent that works again ends it" "$G52_Q finished" "$(g52_settle 2)"
+  g45_reset; G52_D=$(g52_proj u18); g52_end "$G52_D" PreModelRequest h1; g52_turn "$G52_D"; sleep 1.5; g52_end "$G52_D" SubagentStop h1
+  assert_eq "52u: codex_last_subagent_done_starts_turn_wait: with no other event" "$G52_Q" "$(g52_settle 1)"
+  # A command in the background: a PreToolUse, and no PostToolUse until it is over.
+  g52_cmd() {
+    G52_OUT=$(jq -nc --arg i "$3" --arg c "${4:-npm run dev}" '{session_id: "s52", tool_name: "Bash", tool_use_id: $i, tool_input: {command: $c}, tool_response: "x"}' \
+      | CODEX_PROJECT_DIR="$1" bash "$HOOK_SCRIPT" "$2" 2>/dev/null)
+  }
+  g45_reset; G52_D=$(g52_proj u19); g52_cmd "$G52_D" pre c1; g52_cmd "$G52_D" pre c2; g52_cmd "$G52_D" post c2; g52_turn "$G52_D"
+  assert_eq "52u: codex_turn_end_with_running_work_sends_nothing (a command in the background)" "|.user-wait.turn" "$(g52_none "$G52_D")"
+  g52_end "$G52_D" PreModelRequest; g52_cmd "$G52_D" post c1; g52_turn "$G52_D"
+  assert_eq "52u: codex_turn_end_after_the_command_ended_starts_question_wait" "$G52_Q" "$(g52_settle 1)"
+  g45_reset; G52_D=$(g52_proj u23)
+  g52_cmd "$G52_D" pre p1 $'apply_patch <<\'EOF\'\n*** Begin Patch\nEOF'; g52_cmd "$G52_D" pre p2 $'cd lib && apply_patch <<\'EOF\'\nEOF'
+  g52_turn "$G52_D"
+  assert_eq "52u: codex_patch_through_the_shell_is_no_running_work" "$G52_Q" "$(g52_settle 1)"
+  g45_reset; G52_D=$(g52_proj u24); g52_cmd "$G52_D" pre b1 $'npm run dev > log 2>&1 &\necho started'; g52_cmd "$G52_D" post b1
+  g52_cmd "$G52_D" pre b2 'make a && make b 2>&1'; g52_cmd "$G52_D" post b2; g52_turn "$G52_D"
+  assert_eq "52u: codex_turn_end_with_running_work_sends_nothing (a program left with &)" "|.user-wait.turn left.running" \
+    "$(g52_none "$G52_D") $(cd "$G52_D/.stride" && ls -a | sed -n 's/^\.turn-wait.*\.cmd-//p')"
+  g45_reset; G52_D=$(g52_proj u20); g52_cmd "$G52_D" pre c1 "curl -s $G45_API/api/tasks/claim -o /dev/null"; _g52_r=$(printf %s "$G52_OUT" | jq -r .hookSpecificOutput.permissionDecision)
+  g52_cmd "$G52_D" pre '../x y'; g52_cmd "$G52_D" post '../x z'
+  assert_eq "52u: codex_refused_or_odd_command_is_no_running_work" "deny|0" "$_g52_r|$(cd "$G52_D/.stride" && ls -a | grep -c '^\.turn-wait')"
+  g45_reset; G52_D=$(g52_proj u5); g52_end "$G52_D" PreModelRequest
+  g52_stop "$G52_D" h1; g52_raw "$G52_D" user-wait-stop "$(g52_in SubagentStop h1)"; g52_raw "$G52_D" user-wait-stop "$(g52_in SubagentStop)"
+  assert_eq "52u: codex_subagent_stop_never_starts_turn_wait" "|" "$(g52_none "$G52_D")"
+  G52_D=$(g52_proj u21); g52_stop "$G52_D"
+  assert_eq "52u: codex_without_model_request_event_sends_nothing" "|" "$(g52_none "$G52_D")"
+
+  # The gate's refusal as it leaves it, and the agent that goes on.
+  G52_D=$(g52_proj u6); g52_turn "$G52_D"; g52_end "$G52_D" PreModelRequest; _g52_r=$(g52_none "$G52_D")
+  g52_stop "$G52_D"; printf 'W9001 1\n' > "$G52_D/.stride/.stop-gate-blocks"
+  assert_eq "52u: codex_refused_stop_sends_nothing (it goes on, it thinks for long)" "| |.user-wait.turn" "$_g52_r $(g52_none "$G52_D")"
+  g52_stop "$G52_D"
+  assert_eq "52u: codex_refused_stop_sends_nothing: the Stop that passes counts" "$G52_Q" "$(g52_settle 1)"
+
+  g45_reset; G52_D=$(g52_proj u7); rm -f "$G52_D/.stride/.heartbeat-claim"; g52_turn "$G52_D"
+  assert_eq "52u: codex_turn_end_without_claim_sends_nothing" "0||" "$(g52_silent)$(g52_none "$G52_D")"
+  g45_reset; G52_D=$(g52_proj u8); g52_end "$G52_D" PreModelRequest
+  G52_ENV="STRIDE_TURN_WAIT_SECS=1 STRIDE_LIVE_REPORTING=0"; g52_stop "$G52_D"; _g52_r=$(g52_none "$G52_D"); G52_ENV="STRIDE_TURN_WAIT_SECS=1"
+  G52_D=$(g52_proj u9); g52_end "$G52_D" PreModelRequest; printf 'live_reporting: off\n' > "$G52_D/.stride.md"; g52_stop "$G52_D"
+  _g52_r="$_g52_r $(g52_none "$G52_D")"
+  G52_D=$(g52_proj u10); printf '1\n' > "$G52_D/.stride/.user-wait-refused.4242.777"; g52_turn "$G52_D"
+  assert_eq "52u: codex_turn_end_when_off_or_refused_sends_nothing (environment, .stride.md, refused before)" \
+    "| | |.user-wait-refused" "$_g52_r $(g52_none "$G52_D")"
+  G52_D=$(g52_proj u11); echo 422 > "$G45_ACT.status"; g52_turn "$G52_D"; g52_settle 1 > /dev/null; g52_turn "$G52_D"
+  assert_eq "52u: codex_turn_end_when_off_or_refused_sends_nothing: a refused start is the last" "$G52_Q|.user-wait-refused" "$(g52_none "$G52_D")"
+
+  g45_reset; G52_D=$(g52_proj u12); g52_turn "$G52_D"; g52_ask "$G52_D" h1
+  assert_eq "52u: codex_turn_wait_and_prompt_are_one_wait: of the kind question" "$G52_Q" "$(g52_settle 2 | sed 's/^started:permission //')"
+  g52_end "$G52_D" SubagentStop h1
+  assert_eq "52u: codex_turn_wait_and_prompt_are_one_wait: the prompt's end does not end it" "$G52_Q" "$(g52_settle 2 | sed 's/^started:permission //')"
+  g52_end "$G52_D" PreModelRequest
+  assert_eq "52u: codex_turn_wait_and_prompt_are_one_wait: both over, one end" "$G52_Q finished" "$(g52_settle 3 | sed 's/^started:permission //')"
+
+  g45_reset; G52_D=$(g52_proj u13); g52_end "$G52_D" PreModelRequest; _g52_r=""
+  for _g52_i in '' 'not json' '[1]' '{}' '{"hook_event_name":7}' '{"hook_event_name":"Stop\n"}' '{"hook_event_name":"Stop","agent_id":"../x"}' '{"hook_event_name":"Stop","agent_id":7}'; do
+    g52_raw "$G52_D" user-wait-stop "$_g52_i"; _g52_r="$_g52_r$(g52_silent)"
+  done
+  assert_eq "52u: codex_malformed_turn_end_input_sends_nothing" "0|0|0|0|0|0|0|0||" "$_g52_r$(g52_none "$G52_D")"
+
+  G52_D=$(g52_proj u14); g52_end "$G52_D" PreModelRequest h1; g52_end "$G52_D" SubagentStop h1; g52_turn "$G52_D"
+  g52_post "$G52_D" 4242/complete PATCH '{"data":{"id":4242,"identifier":"W9001","needs_review":true},"hooks":[]}'
+  _g52_r="$(g52_none "$G52_D") $(cd "$G52_D/.stride" && ls -a | grep -c '^\.turn-wait')"
+  G52_D=$(g52_proj u15); g52_turn "$G52_D"; g52_claim "$G52_D" 778
+  _g52_r="$_g52_r $(cd "$G52_D/.stride" && ls -a | grep -c '^\.turn-wait\|^\.user-wait\.')"; sleep 2; _g52_r="$_g52_r:$(g52_seen)"
+  # A release is a call of the agent, and the 409 that follows is noted.
+  G52_D=$(g52_proj u16); g52_turn "$G52_D"; printf '4242:777\n' > "$G52_D/.stride/.heartbeat-stopped"
+  assert_eq "52u: codex_claim_end_clears_pending_turn_wait (completed, the next claim, released)" "| 0 0: |.user-wait-on .user-wait.turn" "$_g52_r $(g52_none "$G52_D")"
+  g52_stop "$G52_D"
+  assert_eq "52u: codex_claim_end_clears_pending_turn_wait: a later Stop forgets the records" "|" "$(g52_none "$G52_D")"
+  assert_eq "52u: codex_turn_wait_is_fifteen_seconds, and the tests can only shorten it" "15 15 15 15 1 15" \
+    "$(eval "$(awk '$0 == "stride_turn_wait_secs() {" {on=1} on {print} on && /^}$/ {exit}' "$HOOK_SCRIPT")"
+       for _g52_x in '' 0 16 x 1 15; do STRIDE_TURN_WAIT_SECS="$_g52_x" stride_turn_wait_secs; printf ' '; done | sed 's/ $//')"
+  G52_ENV=""
 
   # --- 52m: the shared functions, the installers and the docs ---
   G52_REF="$PORT_ROOT/../stride/hooks/stride-hook.sh"

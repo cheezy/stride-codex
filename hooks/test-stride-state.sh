@@ -180,7 +180,10 @@ life() {
   bash_pre ls
   agent_step agent-step; agent_step agent-step-post
   permission; settle
-  run stride-hook user-wait-end '{"session_id":"s1","hook_event_name":"Stop"}'
+  run stride-hook user-wait-end '{"session_id":"s1","hook_event_name":"PreModelRequest","kind":"sampling","thread_id":"s1"}'
+  run stride-hook user-wait-end '{"session_id":"s1","hook_event_name":"PreModelRequest","kind":"sampling","thread_id":"h1","agent_id":"h1"}'
+  run stride-hook user-wait-end '{"session_id":"s1","hook_event_name":"SubagentStop","agent_id":"h1"}'
+  run stride-hook user-wait-stop '{"session_id":"s1","hook_event_name":"Stop"}'
   outcome after_doing started; outcome after_doing failed 2
   outcome before_review started; outcome before_review finished
   run stride-continuous "on command" ""
@@ -203,7 +206,8 @@ DIR_STATE=".loop-state.json .claim-state.json .heartbeat-claim .task-W42.json .l
   .session-signal-last .session-signal-404 heartbeat.log heartbeat.log.1 .stop-gate-blocks .orchestrator_active
   .continuous-mode .continuous-stop .continuous-waiting .session-skip .agent-step.42.7.explorer.u1
   .step-sent.42.7.claim .hook-attempt.42.7.after_doing.1 .hook-attempt.42.7.after_doing.run
-  .user-wait.42.7.main .user-wait-on.42.7 .user-wait-lock.42.7"
+  .user-wait.42.7.main .user-wait.42.7.turn .user-wait-on.42.7 .user-wait-lock.42.7
+  .turn-wait.42.7.model .turn-wait.42.7.free .turn-wait.42.7.helper-h1 .turn-wait.42.7.cmd-unknown"
 
 # plant <file|missing|folder>: a link to a victim of that kind for every state
 # file that is not there. Each victim shows when it is written, made or put into.
@@ -358,10 +362,10 @@ cut_case "a short skip reason is unchanged" "Not needed, it is small " "<Not nee
 # --- Projects with and without the plugin's files ---
 T="a project with no .stride_auth.md and no .stride folder sends nothing and prints nothing"
 new_project; rm "$P/.stride_auth.md" "$P/.stride.md"; said=""
-for ph in heartbeat heartbeat-post agent-step agent-step-post user-wait user-wait-end "hook-outcome after_doing started"; do
+for ph in heartbeat heartbeat-post agent-step agent-step-post user-wait user-wait-end user-wait-stop "hook-outcome after_doing started"; do
   run stride-hook "$ph" '{"session_id":"s1","hook_event_name":"PermissionRequest","tool_input":{"agent_type":"task-explorer"}}'; said="$said$RC$OUT$ERR"
 done
-assert_eq "$T" "0000000||no" "$said|$(requests)|$([ -e "$P/.stride" ] && echo yes || echo no)"
+assert_eq "$T" "00000000||no" "$said|$(requests)|$([ -e "$P/.stride" ] && echo yes || echo no)"
 bash_pre ls; said="$RC$OUT$ERR"; bash_post ls ""; said="$said$RC$OUT$ERR"
 run stride-stop-gate "" '{"session_id":"s1"}'
 assert_eq "$T: a shell command and a stop" "000|" "$said$RC$OUT|$(requests)"
