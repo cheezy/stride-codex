@@ -6,20 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.55.0] - 2026-12-29
+
+**To update from 1.54.0:** update your copy as the README describes, start a new Codex session, and trust the hooks when Codex asks: it does not run the changed ones until you do. With an `.agents/` install, replace the registration first with the one the installer and the README print. **If your `.stride.md` holds the diff upload block from `stride-completing-tasks`, copy it again**: the old one shows the token and the diff to other programs on your computer.
+
 ### Added
 
 - **A turn that ends while the agent holds a task shows Waiting for you** (W3407, a port of stride W3405). A question written as plain text started no wait, since only an approval prompt and the question tool did. Now `Stop` starts one too, with `{"step":"user_wait","state":"started","kind":"question"}`, 15 seconds after the turn ended, whatever the agent's last message says; the hook never reads that message. The main agent's next model request, `Interrupt` and `SessionEnd` end it, and with an open prompt it is one wait.
 - **What sends nothing.** A stop that the Stop gate refuses, an agent that goes on within the 15 seconds, and a turn that ends while a subagent or a shell command still works. Codex's `Stop` lists neither, so the hooks keep that themselves: subagents from `PreModelRequest` and `SubagentStop`, commands from `PreToolUse` and `PostToolUse`, which Codex runs only once a command has ended. After the last subagent stops the 15 seconds begin again. Before Codex 0.164.0, which has no `PreModelRequest`, the end of a turn starts no wait.
 - **What Codex cannot tell** is in the README's "The waiting signal" and in `docs/HOOK_RESEARCH.md`: an agent that ends with a report shows as waiting too, and a command that was refused or ended unseen, or a subagent that failed or was interrupted, hides the wait until the claim or the session ends. Codex was not installed, so none of this was tried in a running session.
-
-### Changed
-
-- `Stop` runs `stride-hook.sh user-wait-stop` in place of `user-wait-end`. **Codex asks you to trust the hooks again** and does not run the changed ones until you do. An `.agents/` install needs the registration that the installer and the README print.
-- `PreModelRequest` and the other ending events read the claim and their input on every run now, not only while a wait is open.
-
-## [1.55.0] - 2026-12-28
-
-**To update from 1.54.0:** update your copy as the README describes and start a new Codex session. The hook definitions did not change. **If your `.stride.md` holds the diff upload block from `stride-completing-tasks`, copy it again**: the old one shows the token and the diff to other programs on your computer.
 
 ### Security
 
@@ -36,6 +31,8 @@ These are the fixes of stride 1.103.0 that apply to this port (D601, a port of s
 
 ### Changed
 
+- `Stop` runs `stride-hook.sh user-wait-stop` in place of `user-wait-end`. **Codex asks you to trust the hooks again** and does not run the changed ones until you do. An `.agents/` install needs the registration that the installer and the README print.
+- `PreModelRequest` and the other ending events read the claim and their input on every run now, not only while a wait is open.
 - A link in place of the loop state, the claim pointer or the task file is replaced. The hook used to refuse and record nothing (D601).
 - `SECURITY.md` has the rules for every request with the token and says what the hooks do in a project folder made by someone else. The new suite `hooks/test-stride-state.sh` tests them (D601).
 
